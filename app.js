@@ -189,8 +189,10 @@ let current = -1;
 let timer = null;
 let timeLeft = 0;
 let questionStart = 0;
+let phase = 'lobby';
 
 function startQuestion() {
+    phase = 'question';
     current++;
     const q = questions[current];
 
@@ -217,6 +219,7 @@ function startQuestion() {
 }
 
 function endQuestion() {
+    phase = 'reveal';
     const q = questions[current];
     let realCount = 0;
     let fakeCount = 0;
@@ -297,6 +300,7 @@ function showBoard() {
 }
 
 function showFinal() {
+    phase = 'final';
     const ranked = [...players].sort((a, b) => b.score - a.score);
     const podium = document.getElementById('podium');
     podium.innerHTML = '';
@@ -377,6 +381,26 @@ document.getElementById('start-btn').addEventListener('click', () => {
 });
 
 function startHost() {
+    phase = 'lobby';
+    function sendTo(id, message) {
+        client.publish(TOPIC_BASE + pin + '/to-' + id, JSON.stringify(message));
+    }
+    function sendState(player) {
+        if (phase === 'lobby') {
+            sendTo(player.id, { type: 'welcome' });
+        } else if (phase === 'question') {
+            if (player.answers[current]) {
+                sendTo(player.id, { type: 'sealed' });
+            } else {
+                sendTo(player.id, { type: 'question', number: current });
+            }
+        } else if (phase === 'reveal') {
+            sendTo(player.id, { type: 'wait' });
+        } else if (phase === 'final') {
+            const ranked = [...players].sort((a, b) => b.score - a.score);
+            sendTo(player.id, { type: 'final', rank: ranked.indexOf(player) + 1, score: player.score, total: players.length });
+        }
+    }
     pin = String(Math.floor(100000 + Math.random() * 900000));
     players = [];
     document.getElementById('pin').textContent = pin;
@@ -396,9 +420,15 @@ function startHost() {
     client.on('message', (topic, payload) => {
         const message = JSON.parse(payload.toString());
         if (message.type === 'join') {
-            players.push({ id: message.id, name: message.name, score: 0, answers: {} });
+            let player = players.find(p => p.name.toLowerCase() === message.name.toLowerCase());
+            if (player) {
+                player.id = message.id;
+            } else {
+                player = { id: message.id, name: message.name, score: 0, answers: {} };
+                players.push(player);
+            }
             renderPlayers();
-            client.publish(TOPIC_BASE + pin + '/to-' + message.id, JSON.stringify({ type: 'welcome' }));
+            sendState(player);
         } else if (message.type === 'answer') {
             const player = players.find(p => p.id === message.id);
             if (!player || message.number !== current || player.answers[current]) {
@@ -466,6 +496,10 @@ function joinGame(gamePin, name) {
                 title = 'Rest in peace.';
             }
             showWaiting(title, 'You placed ' + message.rank + ' of ' + message.total + ' with ' + message.score);
+        } else if (message.type === 'sealed') {
+            showWaiting('Waiting for the candle to burn out...');
+        } else if (message.type === 'wait') {
+            showWaiting('Hold still.', 'The next portrait is coming.')
         }
     });
 }
