@@ -3,8 +3,10 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Real or Fake Goth?</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
         href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap"
         rel="stylesheet">
@@ -14,99 +16,175 @@
 </head>
 
 <body>
+    <!-- top bars: showScreen() decides which one is visible -->
+    <header id="editorbar" class="topbar" hidden>
+        <button class="btn small" data-go="home">← Back</button>
+        <div class="brand">The Grimoire</div>
+        <label class="row bar-right">
+            <span class="muted">Time per portrait</span>
+            <select id="time-select">
+                <option value="10">10 seconds</option>
+                <option value="15">15 seconds</option>
+                <option value="20">20 seconds</option>
+                <option value="30">30 seconds</option>
+                <option value="45">45 seconds</option>
+            </select>
+        </label>
+    </header>
+
+    <header id="lobbybar" class="topbar" hidden>
+        <div class="brand">Real or Fake Goth?</div>
+        <div class="row bar-right">
+            <span id="lobby-meta" class="muted"></span>
+            <button class="btn small fs-btn">Fullscreen</button>
+            <button class="btn small end-btn">Close</button>
+        </div>
+    </header>
+
+    <header id="gamebar" class="topbar" hidden>
+        <div class="brand">Real or Fake Goth?</div>
+        <div class="row bar-right">
+            <span id="game-pin" class="muted"></span>
+            <button class="btn small fs-btn">Fullscreen</button>
+            <button class="btn small end-btn">End</button>
+        </div>
+    </header>
+
+    <!-- home -->
     <section id="home" class="screen">
+        <div class="ornament">✠ ✠ ✠</div>
         <h1 class="title">Real or <em>Fake</em><br>Goth?</h1>
-        <p class="sub">placeholder</p>
-        <button class="btn primary" id="host-btn">Host the game</button>
-        <button class="btn" data-go="join">Join with a PIN</button>
-        <button class="btn" data-go="editor">Edit the questions</button>
+        <p class="sub">a guessing game · the batcave years, 1979–1989</p>
+        <div class="stack menu">
+            <button class="btn primary" id="host-btn">Host the game</button>
+            <button class="btn" data-go="join">Join with a PIN</button>
+            <button class="btn" data-go="editor">Edit the questions</button>
+        </div>
+        <p id="home-count" class="muted small-text"></p>
     </section>
 
+    <!-- editor -->
     <section id="editor" class="screen" hidden>
-        <h2 class="title">The Grimoire</h2>
+        <p class="muted intro">Each question is a portrait. Mark whether the person is a real goth or only wears the look.
+            Everything saves in this browser automatically. Use Export to send the set to whoever is hosting.</p>
         <p id="question-count" class="sub"></p>
         <div id="question-list"></div>
-        <button class="btn primary" id="add-question">+ Add a portrait</button>
         <div class="row">
+            <button class="btn primary" id="add-question">+ Add a portrait</button>
             <button class="btn" id="export-btn">Export set</button>
             <button class="btn" id="import-btn">Import set</button>
             <input type="file" id="import-file" accept=".json" hidden>
         </div>
-        <button class="btn" data-go="home">← Back</button>
     </section>
 
+    <!-- host: lobby -->
     <section id="host" class="screen" hidden>
-        <h2 class="title">The Lobby</h2>
-        <p class="sub">game PIN</p>
-        <div id="pin" class="pin"></div>
-        <div id="qr" class="qr"></div>
-        <p id="join-url" class="url"></p>
-        <p class="sub">souls gathered: <span id="player-count">0</span></p>
-        <div id="player-list" class="players"></div>
-        <button class="btn primary" id="start-btn" disabled>Begin the ritual</button>
-        <button class="btn" data-go="home">← Back</button>
-    </section>
-
-    <section id="join" class="screen" hidden>
-        <h2 class="title">Enter the Crypt</h2>
-        <form id="join-form" class="stack">
-            <input id="join-pin" class="pin-input" inputmode="numeric" maxlength="6" placeholder="PIN">
-            <input id="join-name" maxlength="16" placeholder="Your name">
-            <p id="join-error" class="error"></p>
-            <button class="btn primary" type="submit">Enter</button>
-        </form>
-        <button class="btn" data-go="home">← Back</button>
-    </section>
-
-    <section id="wait" class="screen" hidden>
-        <h2 id="wait-title" class="title"></h2>
-        <p id="wait-text" class="sub"></p>
-    </section>
-
-    <section id="question" class="screen" hidden>
-        <div class="stage">
-            <div class="arch"><img id="q-photo" alt=""></div>
-            <div class="side">
-                <p id="q-count" class="sub"></p>
-                <h2 class="title ask">Real goth,<br>or just the look?</h2>
-                <div id="q-timer" class="secs"></div>
-                <p class="sub"><span id="q-answered">0</span> of <span id="q-total">0</span> have answered</p>
+        <div class="lobby">
+            <div class="stack lobby-left">
+                <div id="qr" class="qr"></div>
+                <p id="join-url" class="url"></p>
+            </div>
+            <div class="stack lobby-right">
+                <p class="sub">scan the code, or open the link and enter</p>
+                <div id="pin" class="pin"></div>
+                <div class="ornament">✠ ✠ ✠</div>
+                <p class="sub">souls gathered: <span id="player-count">0</span></p>
+                <div id="player-list" class="players"></div>
+                <button class="btn primary" id="start-btn" disabled>Begin the ritual</button>
             </div>
         </div>
     </section>
 
-    <section id="answer" class="screen" hidden>
-        <p id="a-count" class="sub"></p>
-        <button class="ans real" data-choice="real">Real Goth<small>the genuine article</small></button>
-        <button class="ans fake" data-choice="fake">Fake Goth<small>just the aesthetic</small></button>
+    <!-- phone: join -->
+    <section id="join" class="screen" hidden>
+        <h2 class="title join-title">Real or <em>Fake</em><br>Goth?</h2>
+        <form id="join-form" class="stack panel">
+            <input id="join-pin" class="pin-input" inputmode="numeric" maxlength="6" placeholder="PIN" autocomplete="off">
+            <input id="join-name" maxlength="16" placeholder="Your name" autocomplete="off">
+            <p id="join-error" class="error"></p>
+            <button class="btn primary wide" type="submit">Enter</button>
+        </form>
+        <button class="btn small faded" data-go="home">← Back</button>
     </section>
 
+    <!-- phone: waiting / results -->
+    <section id="wait" class="screen phone" hidden>
+        <div class="pbar"><span class="p-name"></span><span class="p-score"></span></div>
+        <div class="phone-body">
+            <div class="ornament">✠</div>
+            <h2 id="wait-title" class="title wait-title"></h2>
+            <p id="wait-text" class="note"></p>
+        </div>
+    </section>
+
+    <!-- phone: answer buttons -->
+    <section id="answer" class="screen phone" hidden>
+        <div class="pbar"><span class="p-name"></span><span class="p-score"></span></div>
+        <div class="pbar"><span id="a-count"></span><span>look at the big screen</span></div>
+        <div class="answers">
+            <button class="ans real" data-choice="real"><svg class="icon" viewBox="0 0 40 60" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" aria-hidden="true"><path d="M20 26c-6-4-9-9-9-13.5C11 7 15 3.5 20 3.5S29 7 29 12.5C29 17 26 22 20 26z"/><path d="M5 29h30M20 26v31"/></svg><span>Real Goth</span><small>the genuine article</small></button>
+            <button class="ans fake" data-choice="fake"><svg class="icon bat" viewBox="0 0 100 50" fill="currentColor" aria-hidden="true"><path d="M50 14c-2.5-3-3.6-6.5-3.8-10l2.6 3.6h2.4L53.8 4c-.2 3.5-1.3 7-3.8 10zM50 14c8-6 26-10 48-4-8 3-12 9-12 16-6-5-14-5-18 2-4-5-10-4-14 4-2-4-3-8-4-10-1 2-2 6-4 10-4-8-10-9-14-4-4-7-12-7-18-2 0-7-4-13-12-16 22-6 40-2 48 4z"/></svg><span>Fake Goth</span><small>just the aesthetic</small></button>
+        </div>
+    </section>
+
+    <!-- host: question -->
+    <section id="question" class="screen" hidden>
+        <div class="stage">
+            <div class="arch"><img id="q-photo" alt=""></div>
+            <div class="side">
+                <p id="q-count" class="sub caps"></p>
+                <h2 class="title ask">Real goth,<br>or just the look?</h2>
+                <div class="timerwrap">
+                    <div class="candlebox">
+                        <div class="candle">
+                            <div id="q-wax" class="wax"><div class="flame"></div></div>
+                        </div>
+                        <div class="holder"></div>
+                    </div>
+                    <div id="q-timer" class="secs"></div>
+                </div>
+                <p class="muted"><span id="q-answered">0</span> of <span id="q-total">0</span> have answered</p>
+                <div class="tiles">
+                    <div class="tile real"><svg class="icon" viewBox="0 0 40 60" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" aria-hidden="true"><path d="M20 26c-6-4-9-9-9-13.5C11 7 15 3.5 20 3.5S29 7 29 12.5C29 17 26 22 20 26z"/><path d="M5 29h30M20 26v31"/></svg><span>Real Goth</span></div>
+                    <div class="tile fake"><svg class="icon bat" viewBox="0 0 100 50" fill="currentColor" aria-hidden="true"><path d="M50 14c-2.5-3-3.6-6.5-3.8-10l2.6 3.6h2.4L53.8 4c-.2 3.5-1.3 7-3.8 10zM50 14c8-6 26-10 48-4-8 3-12 9-12 16-6-5-14-5-18 2-4-5-10-4-14 4-2-4-3-8-4-10-1 2-2 6-4 10-4-8-10-9-14-4-4-7-12-7-18-2 0-7-4-13-12-16 22-6 40-2 48 4z"/></svg><span>Fake Goth</span></div>
+                </div>
+                <button class="btn small" id="snuff-btn">Snuff the candle early</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- host: reveal -->
     <section id="reveal" class="screen" hidden>
         <div class="stage">
             <div class="arch"><img id="r-photo" alt=""></div>
             <div class="side">
                 <div id="r-verdict" class="title verdict"></div>
                 <p id="r-who" class="who"></p>
-                <p id="r-note" class="sub"></p>
+                <p id="r-note" class="note"></p>
                 <div class="tiles">
-                    <div class="tile real" id="tile-real">Real Goth <span id="r-real">0</span></div>
-                    <div class="tile fake" id="tile-fake">Fake Goth <span id="r-fake">0</span></div>
+                    <div class="tile real" id="tile-real"><svg class="icon" viewBox="0 0 40 60" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" aria-hidden="true"><path d="M20 26c-6-4-9-9-9-13.5C11 7 15 3.5 20 3.5S29 7 29 12.5C29 17 26 22 20 26z"/><path d="M5 29h30M20 26v31"/></svg><span>Real Goth</span><span class="cnt" id="r-real">0</span></div>
+                    <div class="tile fake" id="tile-fake"><svg class="icon bat" viewBox="0 0 100 50" fill="currentColor" aria-hidden="true"><path d="M50 14c-2.5-3-3.6-6.5-3.8-10l2.6 3.6h2.4L53.8 4c-.2 3.5-1.3 7-3.8 10zM50 14c8-6 26-10 48-4-8 3-12 9-12 16-6-5-14-5-18 2-4-5-10-4-14 4-2-4-3-8-4-10-1 2-2 6-4 10-4-8-10-9-14-4-4-7-12-7-18-2 0-7-4-13-12-16 22-6 40-2 48 4z"/></svg><span>Fake Goth</span><span class="cnt" id="r-fake">0</span></div>
                 </div>
                 <button class="btn primary" id="standings-btn">Reveal the standings</button>
             </div>
         </div>
     </section>
 
+    <!-- host: standings -->
     <section id="board" class="screen" hidden>
-        <h2 class="title">The Standings</h2>
+        <p id="board-sub" class="sub"></p>
+        <h2 class="title board-title">The Standings</h2>
         <div id="board-list" class="board"></div>
         <button class="btn primary" id="board-next"></button>
     </section>
 
+    <!-- host: podium -->
     <section id="final" class="screen" hidden>
-        <h2 class="title">Here Lie the Victors</h2>
+        <div class="ornament">✠ ✠ ✠</div>
+        <h2 class="title final-title">Here Lie the Victors</h2>
         <div id="podium" class="podium"></div>
-        <p id="also" class="sub"></p>
+        <p id="also" class="note"></p>
+        <button class="btn end-btn">Close the game</button>
     </section>
 
     <script src="app.js"></script>

@@ -33,12 +33,19 @@ function shrinkImage(file) {
 }
 
 let questions = loadQuestions();
+let questionTime = Number(localStorage.getItem('goth-quiz-time')) || 20;
+
+// which top bar belongs to which screen (screens not listed have none)
+const BARS = { editor: 'editorbar', host: 'lobbybar', question: 'gamebar', reveal: 'gamebar', board: 'gamebar', final: 'gamebar' };
 
 function showScreen(id) {
     for (const screen of document.querySelectorAll('.screen')) {
         screen.hidden = true;
     }
     document.getElementById(id).hidden = false;
+    for (const bar of document.querySelectorAll('.topbar')) {
+        bar.hidden = bar.id !== BARS[id];
+    }
 }
 for (const button of document.querySelectorAll('[data-go]')) {
     button.addEventListener('click', () => {
@@ -49,6 +56,9 @@ for (const button of document.querySelectorAll('[data-go]')) {
 function updateCount() {
     const countText = document.getElementById('question-count');
     countText.textContent = questions.length + ' portraits';
+    document.getElementById('home-count').textContent = questions.length > 0
+        ? questions.length + ' portraits ready in this browser'
+        : 'No questions yet. Start in the editor.';
 }
 
 function renderQuestions() {
@@ -184,12 +194,40 @@ const TOPIC_BASE = 'goth-quiz/culahameronjelena666/';
 let client = null;
 let pin = null;
 let players = [];
-const QUESTION_TIME = 20;
 let current = -1;
 let timer = null;
 let timeLeft = 0;
 let questionStart = 0;
 let phase = 'lobby';
+const OFFLINE_AFTER = 12000;
+let sweepTimer = null;
+
+function isOnline(player) {
+    return Date.now() - player.lastSeen < OFFLINE_AFTER;
+}
+
+function checkAllAnswered() {
+    const online = players.filter(isOnline);
+    const answered = players.filter(p => p.answers[current]).length;
+    document.getElementById('q-answered').textContent = answered;
+    document.getElementById('q-total').textContent = online.length;
+    if (online.length > 0 && online.every(p => p.answers[current])) {
+        clearInterval(timer);
+        endQuestion();
+    }
+}
+
+function sweep() {
+    if (phase === 'lobby') {
+        const before = players.length;
+        players = players.filter(isOnline);
+        if (players.length !== before) {
+            renderPlayers();
+        }
+    } else if (phase === 'question') {
+        checkAllAnswered();
+    }
+}
 
 function startQuestion() {
     phase = 'question';
@@ -205,17 +243,25 @@ function startQuestion() {
     client.publish(TOPIC_BASE + pin + '/to-all', JSON.stringify({ type: 'question', number: current }));
 
     questionStart = Date.now();
-    timeLeft = QUESTION_TIME;
-    document.getElementById('q-timer').textContent = timeLeft;
+    timeLeft = questionTime;
+    updateTimer();
     clearInterval(timer);
     timer = setInterval(() => {
         timeLeft--;
-        document.getElementById('q-timer').textContent = timeLeft;
+        updateTimer();
         if (timeLeft <= 0) {
             clearInterval(timer);
             endQuestion();
         }
     }, 1000);
+}
+
+function updateTimer() {
+    const secs = document.getElementById('q-timer');
+    secs.textContent = timeLeft;
+    secs.classList.toggle('low', timeLeft <= 5);
+    // the candle burns down from full height to a small stub
+    document.getElementById('q-wax').style.height = (8 + 92 * timeLeft / questionTime) + '%';
 }
 
 function endQuestion() {
@@ -234,7 +280,7 @@ function endQuestion() {
                 fakeCount++;
             }
             if (answer.choice === q.answer) {
-                points = Math.round(1000 * (1 - answer.time / (QUESTION_TIME * 1000) / 2));
+                points = Math.round(1000 * (1 - answer.time / (questionTime * 1000) / 2));
             }
         }
         player.score += points;
@@ -294,6 +340,7 @@ function showBoard() {
         list.append(row);
     });
 
+    document.getElementById('board-sub').textContent = 'after portrait ' + (current + 1) + ' of ' + questions.length;
     const nextBtn = document.getElementById('board-next');
     nextBtn.textContent = current < questions.length - 1 ? 'Next portrait' : 'The final rites';
     showScreen('board');
@@ -382,6 +429,8 @@ document.getElementById('start-btn').addEventListener('click', () => {
 
 function startHost() {
     phase = 'lobby';
+    clearInterval(sweepTimer);
+    sweepTimer = setInterval(sweep, 2000);
     function sendTo(id, message) {
         client.publish(TOPIC_BASE + pin + '/to-' + id, JSON.stringify(message));
     }
@@ -404,6 +453,8 @@ function startHost() {
     pin = String(Math.floor(100000 + Math.random() * 900000));
     players = [];
     document.getElementById('pin').textContent = pin;
+    document.getElementById('lobby-meta').textContent = questions.length + ' portraits · ' + questionTime + 's each';
+    document.getElementById('game-pin').textContent = 'PIN ' + pin;
     const url = location.href.split('#')[0] + '#pin=' + pin;
     const qr = qrcode(0, 'M');
     qr.addData(url);
@@ -419,14 +470,23 @@ function startHost() {
     });
     client.on('message', (topic, payload) => {
         const message = JSON.parse(payload.toString());
+        const sender = players.find(p => p.id === message.id);
+        if (sender) {
+            sender.lastSeen = Date.now();
+        }
         if (message.type === 'join') {
             let player = players.find(p => p.name.toLowerCase() === message.name.toLowerCase());
+            if (player && player.id !== message.id && isOnline(player)) {
+                sendTo(message.id, { type: 'name-taken' });
+                return;
+            }
             if (player) {
                 player.id = message.id;
             } else {
                 player = { id: message.id, name: message.name, score: 0, answers: {} };
                 players.push(player);
             }
+            player.lastSeen = Date.now();
             renderPlayers();
             sendState(player);
         } else if (message.type === 'answer') {
@@ -435,18 +495,21 @@ function startHost() {
                 return;
             }
             player.answers[current] = { choice: message.choice, time: Date.now() - questionStart };
-
-            const answered = players.filter(p => p.answers[current]).length;
-            document.getElementById('q-answered').textContent = answered;
-            if (answered === players.length) {
-                clearInterval(timer);
-                endQuestion();
-            }
+            checkAllAnswered();
         }
     });
 }
 
 let myId = null;
+let myName = '';
+let myScore = 0;
+let gameOver = false;
+
+function updatePbar() {
+    for (const el of document.querySelectorAll('.p-name')) el.textContent = myName;
+    for (const el of document.querySelectorAll('.p-score')) el.textContent = myScore + ' pts';
+}
+let pingTimer = null;
 let questionNumber = -1;
 
 function makeId() {
@@ -456,15 +519,23 @@ function makeId() {
 function showWaiting(title, text) {
     document.getElementById('wait-title').textContent = title;
     document.getElementById('wait-text').textContent = text;
+    updatePbar();
     showScreen('wait');
 }
 
 function joinGame(gamePin, name) {
     myId = makeId();
     pin = gamePin;
+    myName = name;
+    myScore = 0;
+    gameOver = false;
     showWaiting('Summoning…', '');
 
     client = mqtt.connect(BROKER);
+    clearInterval(pingTimer);
+    pingTimer = setInterval(() => {
+        client.publish(TOPIC_BASE + pin + '/to-host', JSON.stringify({ type: 'ping', id: myId }));
+    }, 4000);
     client.on('connect', () => {
         client.subscribe(TOPIC_BASE + pin + '/to-' + myId);
         client.subscribe(TOPIC_BASE + pin + '/to-all');
@@ -477,8 +548,10 @@ function joinGame(gamePin, name) {
         } else if (message.type === 'question') {
             questionNumber = message.number;
             document.getElementById('a-count').textContent = 'Portrait ' + (message.number + 1);
+            updatePbar();
             showScreen('answer');
         } else if (message.type === 'result') {
+            myScore = message.score;
             if (!message.answered) {
                 showWaiting('Too slow.', 'The candle burned out before you chose.');
             } else if (message.correct) {
@@ -487,6 +560,9 @@ function joinGame(gamePin, name) {
                 showWaiting('Deceived!', 'Better luck with the next portrait.');
             }
         } else if (message.type === 'final') {
+            clearInterval(pingTimer);
+            gameOver = true;
+            myScore = message.score;
             let title;
             if (message.rank === 1) {
                 title = 'Victor.';
@@ -495,11 +571,22 @@ function joinGame(gamePin, name) {
             } else {
                 title = 'Rest in peace.';
             }
-            showWaiting(title, 'You placed ' + message.rank + ' of ' + message.total + ' with ' + message.score);
+            showWaiting(title, 'You placed ' + message.rank + ' of ' + message.total + ' with ' + message.score + ' points.');
         } else if (message.type === 'sealed') {
-            showWaiting('Waiting for the candle to burn out...');
+            showWaiting('Answer sealed.', 'Waiting for the candle to burn out...');
         } else if (message.type === 'wait') {
-            showWaiting('Hold still.', 'The next portrait is coming.')
+            showWaiting('Hold still.', 'The next portrait is coming.');
+        } else if (message.type === 'name-taken') {
+            clearInterval(pingTimer);
+            client.end();
+            showScreen('join');
+            document.getElementById('join-error').textContent = 'That name is taken. If it is you, wait a few seconds and try again.';
+        } else if (message.type === 'closed') {
+            clearInterval(pingTimer);
+            client.end();
+            if (!gameOver) {
+                showWaiting('The End', 'The host has closed the game.');
+            }
         }
     });
 }
@@ -533,6 +620,48 @@ document.getElementById('join-form').addEventListener('submit', (event) => {
 });
 
 document.getElementById('host-btn').addEventListener('click', startHost);
+
+/* ---------- top bar buttons ---------- */
+const timeSelect = document.getElementById('time-select');
+timeSelect.value = questionTime;
+timeSelect.addEventListener('change', () => {
+    questionTime = Number(timeSelect.value);
+    localStorage.setItem('goth-quiz-time', questionTime);
+});
+
+for (const button of document.querySelectorAll('.fs-btn')) {
+    button.addEventListener('click', () => {
+        if (document.fullscreenElement) {
+            document.exitFullscreen();
+        } else {
+            document.documentElement.requestFullscreen();
+        }
+    });
+}
+
+function endGame() {
+    if (phase !== 'final' && !confirm('End the game for everyone?')) {
+        return;
+    }
+    client.publish(TOPIC_BASE + pin + '/to-all', JSON.stringify({ type: 'closed' }));
+    clearInterval(timer);
+    clearInterval(sweepTimer);
+    const oldClient = client;
+    setTimeout(() => oldClient.end(), 300);
+    phase = 'lobby';
+    showScreen('home');
+}
+
+for (const button of document.querySelectorAll('.end-btn')) {
+    button.addEventListener('click', endGame);
+}
+
+document.getElementById('snuff-btn').addEventListener('click', () => {
+    if (phase === 'question') {
+        clearInterval(timer);
+        endQuestion();
+    }
+});
 
 renderQuestions();
 
