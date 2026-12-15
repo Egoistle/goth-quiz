@@ -11,6 +11,7 @@
    9. Candle timer
    10. Standings and podium
    11. Phone screens
+   12. Credits
    ========================================================= */
 
 /* ---------- 1. Colours and fonts ---------- */
@@ -111,6 +112,7 @@ body::after {
     font-size: 15px;
     text-transform: lowercase;
     margin: 0;
+    text-align: center;
 }
 .sub.caps { text-transform: uppercase; letter-spacing: 0.2em; }
 
@@ -462,3 +464,17 @@ input:focus, textarea:focus, select:focus {
 .ans .icon { width: 62px; height: 62px; }
 .ans .icon.bat { width: 84px; }
 .ans small { font-family: var(--serif); font-style: italic; font-size: 17px; color: rgba(235, 227, 211, 0.75); }
+
+/* ---------- 12. Credits ---------- */
+/* pinned to the bottom of the window, on every screen */
+.credits {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: max(6px, env(safe-area-inset-bottom));
+    text-align: center;
+    pointer-events: none;
+    z-index: 51;
+}
+/* keep room at the bottom so the credits never cover buttons */
+body { padding-bottom: 30px; }

@@ -10,7 +10,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=3">
     <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 </head>
@@ -54,7 +54,7 @@
     <section id="home" class="screen">
         <div class="ornament">✠ ✠ ✠</div>
         <h1 class="title">Real or <em>Fake</em><br>Goth?</h1>
-        <p class="sub">a guessing game · the batcave years, 1979–1989</p>
+        <p class="sub">I started learning how to code and I'm going to make full use of it</p>
         <div class="stack menu">
             <button class="btn primary" id="host-btn">Host the game</button>
             <button class="btn" data-go="join">Join with a PIN</button>
@@ -65,8 +65,6 @@
 
     <!-- editor -->
     <section id="editor" class="screen" hidden>
-        <p class="muted intro">Each question is a portrait. Mark whether the person is a real goth or only wears the look.
-            Everything saves in this browser automatically. Use Export to send the set to whoever is hosting.</p>
         <p id="question-count" class="sub"></p>
         <div id="question-list"></div>
         <div class="row">
@@ -187,7 +185,10 @@
         <button class="btn end-btn">Close the game</button>
     </section>
 
-    <script src="app.js?v=2"></script>
+    <!-- credits: stays at the bottom of every screen -->
+    <footer class="sub">made by Julia N., Cameron W. &amp; Helena M.</footer>
+
+    <script src="app.js?v=3"></script>
 </body>
 
 </html>

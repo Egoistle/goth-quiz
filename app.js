@@ -117,7 +117,7 @@ function renderQuestions() {
         card.append(toggle);
 
         const who = document.createElement('input');
-        who.placeholder = 'Who is it?';
+        who.placeholder = 'Who is it? (Optional)';
         who.value = q.who;
         who.addEventListener('input', () => {
             q.who = who.value;
