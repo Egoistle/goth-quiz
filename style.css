@@ -281,6 +281,14 @@ input:focus, textarea:focus, select:focus {
 .qr { background: var(--ink); padding: 14px; line-height: 0; box-shadow: 0 0 0 1px var(--silver), 0 0 50px rgba(176, 25, 45, 0.3); }
 .qr svg { width: 250px; height: 250px; display: block; }
 .url { font-style: italic; color: var(--dim); word-break: break-all; font-size: 15px; max-width: 280px; margin: 0; }
+.site {
+    font-family: var(--sc);
+    font-size: 34px;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+    margin: 0;
+}
+
 .pin {
     font-family: var(--sc);
     font-size: clamp(60px, 8vw, 116px);
